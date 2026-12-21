@@ -20,7 +20,7 @@ SPRITE_DIR = Path(__file__).resolve().parent.parent / "assets" / "sprites"
 
 # Ekrandaki "oturan kedi" yüksekliği (piksel). Diğer tüm pozlar buna
 # göre aynı oranla ölçeklenir.
-TARGET_SIT_HEIGHT = 150
+TARGET_SIT_HEIGHT = 75
 
 # Mevcut poz dosyaları (dosya adları, uzantısız)
 POSES = ["sit", "walk_a", "walk_b", "pounce", "loaf", "sleep", "stretch", "play"]
