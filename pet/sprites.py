@@ -1,12 +1,9 @@
-"""
-PNG sprite yükleyici.
+"""Sprite and animation loader.
 
-Sprite'lar `assets/sprites/` altındaki şeffaf PNG'lerden yüklenir
-(sahibinin calico kedisinden çıkarıldı). Hepsi aynı kaynaktan geldiği
-için TEK bir ölçek faktörüyle büyütülür/küçültülür; böylece pozlar
-arası boyut oranı korunur (uyuyan kedi küçük, gerinen kedi uzun kalır).
-
-Her poz için hem sağa (_r) hem sola (_l, aynalanmış) bakan sürüm üretilir.
+Static poses live in assets/sprites/*.png.
+Animations live in assets/sprites/anim/<name>/<i>.png as aligned frames.
+Everything is scaled by one factor derived from the sit pose, so sizes stay
+consistent. Each image gets a right 'r' and a mirrored left 'l' variant.
 """
 
 from __future__ import annotations
@@ -17,43 +14,60 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPixmap
 
 SPRITE_DIR = Path(__file__).resolve().parent.parent / "assets" / "sprites"
+ANIM_DIR = SPRITE_DIR / "anim"
 
-# Ekrandaki "oturan kedi" yüksekliği (piksel). Diğer tüm pozlar buna
-# göre aynı oranla ölçeklenir.
+# On screen height of the sitting cat in pixels. Everything scales to this.
 TARGET_SIT_HEIGHT = 75
 
-# Mevcut poz dosyaları (dosya adları, uzantısız)
-POSES = ["sit", "walk_a", "walk_b", "pounce", "loaf", "sleep", "stretch", "play"]
+# Static poses used for the ACTION state and as fallback
+STATIC_POSES = ["sit", "pounce", "loaf", "stretch", "play"]
+
+# Animations and their frame counts
+ANIMATIONS = {"walk": 6, "idle": 3, "sleep": 2, "blink": 2}
+
+Pair = dict  # {"r": QPixmap, "l": QPixmap}
 
 
-def load_sprites(target_height: int = TARGET_SIT_HEIGHT) -> dict[str, QPixmap]:
+def _load(path: Path) -> QImage:
+    img = QImage(str(path))
+    if img.isNull():
+        raise FileNotFoundError(f"Image not found: {path}")
+    return img
+
+
+def _scaled_pair(img: QImage, factor: float) -> Pair:
+    w = max(1, round(img.width() * factor))
+    h = max(1, round(img.height() * factor))
+    s = img.scaled(w, h, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+    return {"r": QPixmap.fromImage(s), "l": QPixmap.fromImage(s.mirrored(True, False))}
+
+
+def load_all(target_height: int = TARGET_SIT_HEIGHT):
+    """Return statics and anims.
+
+    statics: {pose: {"r","l"}}
+    anims:   {name: [ {"r","l"}, ... ]}
     """
-    Tüm pozları yükler, 'sit' yüksekliğini hedef yüksekliğe getiren tek bir
-    ölçekle büyütür/küçültür ve {poz}_r / {poz}_l anahtarlarıyla döndürür.
-    """
-    raw: dict[str, QImage] = {}
-    for name in POSES:
-        path = SPRITE_DIR / f"{name}.png"
-        img = QImage(str(path))
-        if img.isNull():
-            raise FileNotFoundError(f"Sprite yüklenemedi: {path}")
-        raw[name] = img
+    sit = _load(SPRITE_DIR / "sit.png")
+    factor = target_height / sit.height()
 
-    base_h = raw["sit"].height()
-    factor = target_height / base_h
+    statics: dict[str, Pair] = {
+        name: _scaled_pair(_load(SPRITE_DIR / f"{name}.png"), factor)
+        for name in STATIC_POSES
+    }
 
-    sprites: dict[str, QPixmap] = {}
-    for name, img in raw.items():
-        w = max(1, round(img.width() * factor))
-        h = max(1, round(img.height() * factor))
-        scaled = img.scaled(w, h, Qt.KeepAspectRatio, Qt.SmoothTransformation)
-        sprites[name + "_r"] = QPixmap.fromImage(scaled)
-        sprites[name + "_l"] = QPixmap.fromImage(scaled.mirrored(True, False))
-    return sprites
+    anims: dict[str, list[Pair]] = {}
+    for name, count in ANIMATIONS.items():
+        anims[name] = [
+            _scaled_pair(_load(ANIM_DIR / name / f"{i}.png"), factor)
+            for i in range(count)
+        ]
+    return statics, anims
 
 
-def max_size(sprites: dict[str, QPixmap]) -> tuple[int, int]:
-    """Tüm sprite'lar arasındaki en büyük (genişlik, yükseklik)."""
-    w = max(p.width() for p in sprites.values())
-    h = max(p.height() for p in sprites.values())
-    return w, h
+def max_size(statics: dict[str, Pair], anims: dict[str, list[Pair]]) -> tuple[int, int]:
+    """Largest width and height across all frames."""
+    pixes = [d["r"] for d in statics.values()]
+    for frames in anims.values():
+        pixes += [d["r"] for d in frames]
+    return max(p.width() for p in pixes), max(p.height() for p in pixes)

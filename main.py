@@ -1,10 +1,6 @@
-"""
-Kış temalı masaüstü evcil hayvan (desktop pet).
+"""Winter themed desktop pet. Run with: python main.py
 
-Çalıştırma:
-    python main.py
-
-Windows ve Ubuntu (X11/Wayland) üzerinde çalışır.
+Works on Windows and Ubuntu.
 """
 
 import sys
@@ -16,7 +12,6 @@ from pet.pet_widget import PetWidget
 
 def main() -> int:
     app = QApplication(sys.argv)
-    # Son pencere kapansa bile menüden "Çıkış" ile kapatılana dek yaşasın.
     app.setQuitOnLastWindowClosed(True)
 
     pet = PetWidget()

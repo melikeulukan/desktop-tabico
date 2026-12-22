@@ -1,3 +1,3 @@
-"""Masaüstü evcil hayvan (desktop pet) paketi."""
+"""Desktop pet package."""
 
 __all__ = ["sprites", "pet_widget"]
