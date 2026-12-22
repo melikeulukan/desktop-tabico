@@ -63,7 +63,7 @@ class PetWidget(QWidget):
             Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
         )
         self.setAttribute(Qt.WA_TranslucentBackground, True)
-        self.setWindowTitle("Kış Kedisi")
+        self.setWindowTitle("DeskTabico")
 
         # Load static poses and multi frame animations
         self._statics, self._anims = sprites.load_all()
