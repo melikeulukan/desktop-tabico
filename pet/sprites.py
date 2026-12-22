@@ -20,10 +20,10 @@ ANIM_DIR = SPRITE_DIR / "anim"
 TARGET_SIT_HEIGHT = 75
 
 # Static poses used for the ACTION state and as fallback
-STATIC_POSES = ["sit", "pounce", "loaf", "stretch", "play"]
+STATIC_POSES = ["sit", "pounce", "loaf", "stretch"]
 
 # Animations and their frame counts
-ANIMATIONS = {"walk": 6, "idle": 3, "sleep": 2, "blink": 2}
+ANIMATIONS = {"walk": 6, "idle": 3, "sleep": 2, "blink": 2, "play": 4}
 
 Pair = dict  # {"r": QPixmap, "l": QPixmap}
 

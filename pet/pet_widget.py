@@ -30,6 +30,9 @@ ACTION_POSES = ["pounce", "stretch", "play"]
 STATE_ANIM = {IDLE: "idle", WALK: "walk", SLEEP: "sleep"}
 STATE_TPF = {IDLE: 10, WALK: 3, SLEEP: 22}
 
+# Ticks per frame for animated action poses such as play
+ACTION_TPF = 5
+
 
 class Snowflake:
     """One falling snow dot inside the window."""
@@ -136,11 +139,15 @@ class PetWidget(QWidget):
                 f.step(self._w, self._h)
 
         # Advance the current animation frame
-        name = STATE_ANIM.get(self._state)
-        if name:
-            if self._frame_ticks >= STATE_TPF[self._state]:
+        anim_name = STATE_ANIM.get(self._state)
+        tpf = STATE_TPF.get(self._state)
+        if self._state == ACTION and self._action_pose in self._anims:
+            anim_name = self._action_pose
+            tpf = ACTION_TPF
+        if anim_name:
+            if self._frame_ticks >= tpf:
                 self._frame_ticks = 0
-                self._frame = (self._frame + 1) % len(self._anims[name])
+                self._frame = (self._frame + 1) % len(self._anims[anim_name])
             else:
                 self._frame_ticks += 1
 
@@ -255,7 +262,11 @@ class PetWidget(QWidget):
             frames = self._anims["walk"]
             return frames[self._frame % len(frames)][f]
         if self._state == ACTION:
-            return self._statics[self._action_pose][f]
+            pose = self._action_pose
+            if pose in self._anims:
+                frames = self._anims[pose]
+                return frames[self._frame % len(frames)][f]
+            return self._statics[pose][f]
         # IDLE or DRAG
         if self._blinking > 0:
             return self._anims["blink"][1][f]
